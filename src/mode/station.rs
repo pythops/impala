@@ -5,7 +5,10 @@ pub mod known_network;
 pub mod network;
 pub mod share;
 
+use std::borrow::Cow;
 use std::sync::Arc;
+
+use chrono::Local;
 
 use futures::future::join_all;
 use iwdrs::{
@@ -508,6 +511,11 @@ impl Station {
                     }
                 });
 
+                let last_connected: Cow<'static, str> = net
+                    .last_connected
+                    .map(|dt| Cow::Owned(dt.with_timezone(&Local).date_naive().to_string()))
+                    .unwrap_or(Cow::Borrowed("-"));
+
                 if let Some(connected_net) = &self.connected_network {
                     if connected_net.name == net.name {
                         let row = vec![
@@ -516,6 +524,7 @@ impl Station {
                             Line::from(net.network_type.to_string()).centered(),
                             Line::from(if net.is_hidden { "Yes" } else { "No" }).centered(),
                             Line::from(if net.is_autoconnect { "Yes" } else { "No" }).centered(),
+                            Line::from(last_connected).centered(),
                             Line::from(signal).centered(),
                         ];
 
@@ -527,6 +536,7 @@ impl Station {
                             Line::from(net.network_type.to_string()).centered(),
                             Line::from(if net.is_hidden { "Yes" } else { "No" }).centered(),
                             Line::from(if net.is_autoconnect { "Yes" } else { "No" }).centered(),
+                            Line::from(last_connected).centered(),
                             Line::from(signal).centered(),
                         ];
 
@@ -539,6 +549,7 @@ impl Station {
                         Line::from(net.network_type.to_string()).centered(),
                         Line::from(if net.is_hidden { "Yes" } else { "No" }).centered(),
                         Line::from(if net.is_autoconnect { "Yes" } else { "No" }).centered(),
+                        Line::from(last_connected).centered(),
                         Line::from(signal).centered(),
                     ];
 
@@ -555,6 +566,12 @@ impl Station {
                     Line::from(net.network_type.to_string()).centered(),
                     Line::from(""),
                     Line::from(""),
+                    Line::from(
+                        net.last_connected
+                            .map(|dt| Cow::Owned(dt.with_timezone(&Local).date_naive().to_string()))
+                            .unwrap_or(Cow::Borrowed("-")),
+                    )
+                    .centered(),
                     Line::from(""),
                 ])
                 .fg(config.theme.hidden_color);
@@ -569,6 +586,7 @@ impl Station {
             Constraint::Length(8),
             Constraint::Length(6),
             Constraint::Length(12),
+            Constraint::Length(14),
             Constraint::Length(6),
         ];
 
@@ -587,6 +605,9 @@ impl Station {
                         Line::from("Auto Connect")
                             .fg(config.theme.header_color)
                             .centered(),
+                        Line::from("Last Connected")
+                            .fg(config.theme.header_color)
+                            .centered(),
                         Line::from("Signal")
                             .fg(config.theme.header_color)
                             .centered(),
@@ -600,6 +621,7 @@ impl Station {
                         Line::from("Security").centered(),
                         Line::from("Hidden").centered(),
                         Line::from("Auto Connect").centered(),
+                        Line::from("Last Connected").centered(),
                         Line::from("Signal").centered(),
                     ])
                     .bottom_margin(1)
